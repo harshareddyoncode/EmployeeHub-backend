@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local MongoDB data files
+mongo-data/
+
+# Secrets / editor
+.env
+.vscode/
+.idea/
