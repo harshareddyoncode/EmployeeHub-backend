@@ -82,3 +82,31 @@ def filter_employees_by_department(department):
         employee["_id"] = str(employee["_id"])
 
     return employees
+
+
+def get_employee_summary():
+    employees = list(
+        employees_collection.find(
+            {},
+            {"name": 1, "department": 1, "_id": 0}
+        )
+    )
+    return employees
+
+
+# paganation  employees 
+
+
+def get_employees_paginated(page, limit):
+    skip = (page - 1) * limit
+
+    employees = list(
+        employees_collection.find()
+        .skip(skip)
+        .limit(limit)
+    )
+
+    for employee in employees:
+        employee["_id"] = str(employee["_id"])
+
+    return employees
