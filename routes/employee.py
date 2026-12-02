@@ -1,6 +1,5 @@
 
-from fastapi import APIRouter, HTTPException, status, Query
-
+from fastapi import APIRouter, HTTPException, status, Query, Depends
 from models.employee import Employee, EmployeeUpdate
 from services import employee_service
 
@@ -12,17 +11,26 @@ from bson import ObjectId
 router = APIRouter()
 
 
+# @router.get("/employees")
+# def get_employees():
+
+#     try:
+#         return employee_service.get_all_employees()
+
+#     except PyMongoError:
+#         raise HTTPException(
+#             status_code=500,
+#             detail="Database error while fetching employees"
+#         )
+    
 @router.get("/employees")
-def get_employees():
+def get_employees(
+    current_user: dict = Depends(require_hr_admin)
+):
+    employees = employee_service.get_all_employees()
+    return employees
 
-    try:
-        return employee_service.get_all_employees()
 
-    except PyMongoError:
-        raise HTTPException(
-            status_code=500,
-            detail="Database error while fetching employees"
-        )
 
 
 @router.post("/employees", status_code=status.HTTP_201_CREATED)

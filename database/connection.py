@@ -8,6 +8,7 @@ client = MongoClient(MONGO_URL)
 db = client["EmployeeHub"]
 
 employees_collection = db["employees"]
+users_collection = db["users"]
 
 
 def get_database():
