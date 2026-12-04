@@ -6,7 +6,8 @@ from services import employee_service
 from pymongo.errors import PyMongoError
 
 from bson import ObjectId
-
+from routes.auth_router import get_current_user
+from routes.auth_router import require_hr
 
 router = APIRouter()
 
@@ -25,7 +26,7 @@ router = APIRouter()
     
 @router.get("/employees")
 def get_employees(
-    current_user: dict = Depends(require_hr_admin)
+    current_user: dict = Depends(get_current_user)
 ):
     employees = employee_service.get_all_employees()
     return employees
@@ -90,7 +91,7 @@ def update_employee(employee_id: str, updated_employee: Employee):
 
 
 @router.delete("/employees/{employee_id}")
-def delete_employee(employee_id: str):
+def delete_employee(employee_id: str,  current_user = Depends(require_hr)):
 
     if not ObjectId.is_valid(employee_id):
         raise HTTPException(
