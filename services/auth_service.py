@@ -35,6 +35,8 @@ def create_user(user_data: dict):
         user_data.pop("password")
     )
 
+    user_data["role"] = "Employee"
+    
     result = users_collection.insert_one(user_data)
 
     return str(result.inserted_id)

@@ -1,5 +1,5 @@
 
-from fastapi import APIRouter, HTTPException, status, Query, Depends
+from fastapi import APIRouter, HTTPException, status, Query, Depends, BackgroundTasks
 from models.employee import Employee, EmployeeUpdate
 from services import employee_service
 
@@ -11,6 +11,7 @@ from routes.auth_router import require_hr
 
 router = APIRouter()
 
+from services.notification_service import send_welcome_email
 
 # @router.get("/employees")
 # def get_employees():
@@ -35,16 +36,22 @@ def get_employees(
 
 
 @router.post("/employees", status_code=status.HTTP_201_CREATED)
-def add_employee(employee: Employee):
+def add_employee(employee: Employee,  background_tasks: BackgroundTasks):
     try:
         employee_id = employee_service.add_employee(
             employee.model_dump()
+        )
+
+        background_tasks.add_task(
+            send_welcome_email,
+            employee.name
         )
 
         return {
             "message": "Employee added successfully",
             "employee_id": employee_id
         }
+    
 
     except PyMongoError:
         raise HTTPException(
