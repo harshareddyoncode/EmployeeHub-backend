@@ -110,3 +110,17 @@ def get_employees_paginated(page, limit):
         employee["_id"] = str(employee["_id"])
 
     return employees
+
+
+
+
+def get_employee_by_id(employee_id: str):
+
+    employee = employees_collection.find_one({
+        "_id": ObjectId(employee_id)
+    })
+
+    if employee:
+        employee["_id"] = str(employee["_id"])
+
+    return employee

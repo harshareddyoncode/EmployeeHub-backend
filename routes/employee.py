@@ -13,6 +13,9 @@ router = APIRouter()
 
 from services.notification_service import send_welcome_email
 
+import json
+from config.redis_config import redis_client
+
 # @router.get("/employees")
 # def get_employees():
 
@@ -29,8 +32,25 @@ from services.notification_service import send_welcome_email
 def get_employees(
     current_user: dict = Depends(get_current_user)
 ):
-    employees = employee_service.get_all_employees()
-    return employees
+
+     cached_employees = redis_client.get("employees")
+
+     if cached_employees:
+        print("Redis Cache HIT")
+        return json.loads(cached_employees)
+
+     print("Redis Cache MISS")
+
+     employees = employee_service.get_all_employees()
+
+     redis_client.setex(
+        "employees",
+        60,
+        json.dumps(employees)
+    )
+
+     employees = employee_service.get_all_employees()
+     return employees
 
 
 
@@ -41,6 +61,10 @@ def add_employee(employee: Employee,  background_tasks: BackgroundTasks):
         employee_id = employee_service.add_employee(
             employee.model_dump()
         )
+
+
+         # Clear cached employee list
+        redis_client.delete("employees")
 
         background_tasks.add_task(
             send_welcome_email,
@@ -83,6 +107,9 @@ def update_employee(employee_id: str, updated_employee: Employee):
                 detail="Employee not found"
             )
 
+
+        redis_client.delete("employees")
+
         return {
             "message": "Employee updated successfully",
             "employee": result
@@ -115,6 +142,9 @@ def delete_employee(employee_id: str,  current_user = Depends(require_hr)):
                 detail="Employee not found"
             )
 
+             # Clear old employee cache
+        redis_client.delete("employees")
+ 
         return {
             "message": "Employee deleted successfully"
         }
@@ -176,3 +206,24 @@ def update_employee_partial(
 def filter_employees(department: str = Query(...)):
 
     return employee_service.filter_employees_by_department(department)
+
+
+
+@router.get("/employees/{employee_id}")
+def get_employee_by_id(employee_id: str):
+
+    if not ObjectId.is_valid(employee_id):
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid employee ID"
+        )
+
+    employee = employee_service.get_employee_by_id(employee_id)
+
+    if not employee:
+        raise HTTPException(
+            status_code=404,
+            detail="Employee not found"
+        )
+
+    return employee
